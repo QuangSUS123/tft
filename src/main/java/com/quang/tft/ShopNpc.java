@@ -2,9 +2,11 @@ package com.quang.tft;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -37,6 +39,12 @@ public class ShopNpc extends PathfinderMob {
     @Override
     public boolean isPushable() {
         return false;
+    }
+
+    /** Chặn mọi sát thương kể cả người chơi Creative; chỉ /kill và void mới xóa được. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 
     @Override

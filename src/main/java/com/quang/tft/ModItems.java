@@ -30,6 +30,8 @@ public class ModItems {
     private static final Map<String, Comp> COMP = new HashMap<>();
     /** Công thức ghép: "mảnh1+mảnh2" (đã sắp xếp) -> đồ hoàn chỉnh */
     public static final Map<String, RegistryObject<Item>> COMBINATIONS = new HashMap<>();
+    /** 35 đồ hoàn chỉnh (bản thường), dùng để chia cho quái */
+    public static final List<RegistryObject<Item>> COMPLETED = new ArrayList<>();
     /** id đồ hoàn chỉnh -> bản ánh sáng */
     public static final Map<String, RegistryObject<Item>> RADIANT = new HashMap<>();
 
@@ -107,6 +109,7 @@ public class ModItems {
         RegistryObject<Item> radiant = ITEMS.register(id + "_radiant",
                 () -> build(a, b, RADIANT_MULTIPLIER, true));
         COMBINATIONS.put(key(a, b), normal);
+        COMPLETED.add(normal);
         RADIANT.put(id, radiant);
     }
 

@@ -7,17 +7,18 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
+import java.util.Objects;
+
 public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
     private static final String[] TABS = {"Quest", "Mảnh đồ", "Ornn", "Vật liệu"};
 
     private int tab = 0;
-    private int lastQuest = Integer.MIN_VALUE;
-    private int lastProgress = Integer.MIN_VALUE;
+    private int lastState = Integer.MIN_VALUE;
 
     public ShopScreen(ShopMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 244;
-        this.imageHeight = 190;
+        this.imageHeight = 214;
     }
 
     @Override
@@ -26,13 +27,17 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         rebuild();
     }
 
+    /** Mã đại diện trạng thái; đổi thì dựng lại nút. */
+    private int stateKey() {
+        return Objects.hash(menu.level(), menu.activeSlot(), menu.progress(), menu.cooldownSeconds() > 0,
+                menu.isDone(0), menu.isDone(1), menu.isDone(2), menu.isDone(3), menu.isDone(4),
+                menu.template(0), menu.template(1), menu.template(2), menu.template(3), menu.template(4));
+    }
+
     @Override
     protected void containerTick() {
         super.containerTick();
-        // Dựng lại nút khi trạng thái quest đổi (để bật/tắt nút cho đúng)
-        if (menu.questId() != lastQuest || menu.progress() != lastProgress) {
-            rebuild();
-        }
+        if (stateKey() != lastState) rebuild();
     }
 
     private void click(int buttonId) {
@@ -42,8 +47,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
     }
 
     private void rebuild() {
-        lastQuest = menu.questId();
-        lastProgress = menu.progress();
+        lastState = stateKey();
         clearWidgets();
 
         for (int i = 0; i < TABS.length; i++) {
@@ -57,28 +61,10 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         }
 
         int x = leftPos + 10;
-        int y = topPos + 36;
         if (tab == 0) {
-            boolean busy = menu.questId() >= 0;
-            for (int i = 0; i < Quests.ALL.size(); i++) {
-                final int index = i;
-                Quests.Quest q = Quests.ALL.get(i);
-                Button b = Button.builder(
-                        Component.literal(q.name() + "  +" + q.reward() + " coin"),
-                        btn -> click(ShopMenu.BTN_QUEST_BASE + index))
-                        .bounds(x, y + i * 24, 224, 20)
-                        .tooltip(Tooltip.create(Component.literal(
-                                q.description() + " | Debuff: " + q.debuffName())))
-                        .build();
-                b.active = !busy;
-                addRenderableWidget(b);
-            }
-            if (busy) {
-                addRenderableWidget(Button.builder(Component.literal("Hủy quest đang làm"),
-                        btn -> click(ShopMenu.BTN_CANCEL))
-                        .bounds(x, y + Quests.ALL.size() * 24 + 4, 224, 20).build());
-            }
+            buildQuestTab(x);
         } else if (tab == 1) {
+            int y = topPos + 36;
             addRenderableWidget(Button.builder(
                     Component.literal("Rương mảnh đồ ngẫu nhiên  -" + ShopMenu.PRICE_CHEST + " coin"),
                     btn -> click(ShopMenu.BTN_CHEST))
@@ -87,17 +73,74 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
                     .build());
         } else if (tab == 2) {
             Button b = Button.builder(Component.literal("Đồ Ornn ngẫu nhiên  (sắp có)"), btn -> { })
-                    .bounds(x, y, 224, 20).build();
+                    .bounds(x, topPos + 36, 224, 20).build();
             b.active = false;
             addRenderableWidget(b);
         } else {
             addRenderableWidget(Button.builder(
                     Component.literal("Radiant Essence  -" + ShopMenu.PRICE_ESSENCE + " coin"),
                     btn -> click(ShopMenu.BTN_ESSENCE))
-                    .bounds(x, y, 224, 20)
+                    .bounds(x, topPos + 36, 224, 20)
                     .tooltip(Tooltip.create(Component.literal("Vật liệu nâng đồ hoàn chỉnh lên đồ ánh sáng")))
                     .build());
         }
+    }
+
+    private void buildQuestTab(int x) {
+        int level = menu.level();
+        boolean busy = menu.activeSlot() >= 0;
+        boolean waiting = menu.cooldownSeconds() > 0;
+
+        for (int i = 0; i < QuestBoardData.SLOTS; i++) {
+            final int slot = i;
+            Quests.Template t = Quests.template(menu.template(i));
+            String label;
+            Tooltip tip = null;
+            if (t == null) {
+                label = "?";
+            } else {
+                label = t.name() + " (" + Quests.goal(level, t) + ")  +" + Quests.reward(level, t) + " coin";
+                tip = Tooltip.create(Component.literal(t.description(level) + " | Debuff: " + t.debuffName()));
+                if (menu.isDone(i)) {
+                    label = "[Xong] " + t.name();
+                } else if (menu.activeSlot() == i) {
+                    label = "[Đang làm] " + label;
+                }
+            }
+            Button b = Button.builder(Component.literal(label), btn -> click(ShopMenu.BTN_QUEST_BASE + slot))
+                    .bounds(x, topPos + 42 + i * 22, 224, 20)
+                    .tooltip(tip)
+                    .build();
+            b.active = t != null && !menu.isDone(i) && !busy && !waiting;
+            addRenderableWidget(b);
+        }
+
+        int y = topPos + 154;
+        Button cancel = Button.builder(Component.literal("Hủy quest"), btn -> click(ShopMenu.BTN_CANCEL))
+                .bounds(x, y, 72, 20)
+                .tooltip(Tooltip.create(Component.literal("Hủy quest đang làm, phải chờ 5 phút mới nhận quest mới")))
+                .build();
+        cancel.active = busy;
+        addRenderableWidget(cancel);
+
+        int upCost = Quests.upgradeCost(level);
+        Button upgrade = Button.builder(
+                Component.literal(upCost < 0 ? "NPC tối đa" : "Nâng NPC -" + upCost),
+                btn -> click(ShopMenu.BTN_UPGRADE))
+                .bounds(x + 76, y, 72, 20)
+                .tooltip(Tooltip.create(Component.literal(
+                        "Nâng cấp NPC để có quest khó hơn, thưởng coin nhiều hơn (làm mới bảng ngay)")))
+                .build();
+        upgrade.active = upCost >= 0;
+        addRenderableWidget(upgrade);
+
+        addRenderableWidget(Button.builder(
+                Component.literal("Làm mới -" + Quests.resetCost(level)),
+                btn -> click(ShopMenu.BTN_RESET))
+                .bounds(x + 152, y, 72, 20)
+                .tooltip(Tooltip.create(Component.literal(
+                        "Làm mới bảng ngay. Bảng cũng tự làm mới khi hoàn thành hết quest")))
+                .build());
     }
 
     @Override
@@ -115,11 +158,20 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, "Coin: " + menu.coins(), 10, imageHeight - 18, 0xFFD700, false);
-        if (menu.questId() >= 0 && menu.questId() < Quests.ALL.size()) {
-            Quests.Quest q = Quests.ALL.get(menu.questId());
-            g.drawString(font, "Đang làm: " + q.name() + " (" + menu.progress() + "/" + q.goal() + ")",
-                    10, imageHeight - 32, 0x55FF55, false);
+        if (tab == 0) {
+            g.drawString(font, "NPC cấp " + menu.level() + "/" + Quests.MAX_LEVEL, 10, 30, 0xFFFFFF, false);
         }
+        int slot = menu.activeSlot();
+        if (menu.cooldownSeconds() > 0) {
+            g.drawString(font, "Chờ " + menu.cooldownSeconds() + " giây mới nhận quest mới",
+                    10, imageHeight - 30, 0xFF5555, false);
+        } else if (slot >= 0 && slot < QuestBoardData.SLOTS) {
+            Quests.Template t = Quests.template(menu.template(slot));
+            if (t != null) {
+                g.drawString(font, "Đang làm: " + t.name() + " (" + menu.progress() + "/"
+                        + Quests.goal(menu.level(), t) + ")", 10, imageHeight - 30, 0x55FF55, false);
+            }
+        }
+        g.drawString(font, "Coin: " + menu.coins(), 10, imageHeight - 16, 0xFFD700, false);
     }
 }

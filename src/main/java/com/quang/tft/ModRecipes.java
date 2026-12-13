@@ -11,4 +11,7 @@ public class ModRecipes {
 
     public static final RegistryObject<RecipeSerializer<CombineRecipe>> COMBINE =
             SERIALIZERS.register("combine", CombineRecipe.Serializer::new);
+
+    public static final RegistryObject<RecipeSerializer<RadiantRecipe>> RADIANT =
+            SERIALIZERS.register("radiant_upgrade", RadiantRecipe.Serializer::new);
 }

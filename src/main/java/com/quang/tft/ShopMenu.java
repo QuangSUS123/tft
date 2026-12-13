@@ -18,45 +18,87 @@ public class ShopMenu extends AbstractContainerMenu {
     // Mã nút bấm gửi từ màn hình lên server
     public static final int BTN_CHEST = 1;
     public static final int BTN_ESSENCE = 3;
+    public static final int BTN_QUEST_BASE = 10; // 10 đến 14 là 5 ô quest
+    public static final int BTN_UPGRADE = 50;
+    public static final int BTN_RESET = 51;
     public static final int BTN_CANCEL = 99;
-    public static final int BTN_QUEST_BASE = 10;
 
     private final Player player;
     // Gói tin đồng bộ chỉ chứa số 16 bit nên coin được tách làm 2 phần
     private final DataSlot coinsLow = DataSlot.standalone();
     private final DataSlot coinsHigh = DataSlot.standalone();
-    private final DataSlot quest = DataSlot.standalone();
+    private final DataSlot level = DataSlot.standalone();
+    private final DataSlot doneMask = DataSlot.standalone();
+    private final DataSlot active = DataSlot.standalone();
     private final DataSlot progress = DataSlot.standalone();
+    private final DataSlot cooldown = DataSlot.standalone();
+    private final DataSlot[] templates = new DataSlot[QuestBoardData.SLOTS];
 
     public ShopMenu(int id, Inventory inventory) {
         super(ModMenus.SHOP.get(), id);
         this.player = inventory.player;
         addDataSlot(coinsLow);
         addDataSlot(coinsHigh);
-        addDataSlot(quest);
+        addDataSlot(level);
+        addDataSlot(doneMask);
+        addDataSlot(active);
         addDataSlot(progress);
+        addDataSlot(cooldown);
+        for (int i = 0; i < templates.length; i++) {
+            templates[i] = DataSlot.standalone();
+            addDataSlot(templates[i]);
+        }
+        active.set(-1);
         refresh();
     }
 
     private void refresh() {
-        if (player.level().isClientSide) return;
-        int coins = TftData.getCoins(player);
+        if (!(player instanceof ServerPlayer sp)) return;
+        Quests.validate(sp);
+        QuestBoardData board = QuestBoardData.get(sp.server);
+        int coins = TftData.getCoins(sp);
         coinsLow.set(coins & 0xFFFF);
         coinsHigh.set(coins >>> 16);
-        quest.set(TftData.getQuest(player));
-        progress.set(TftData.getProgress(player));
+        level.set(board.level);
+        int mask = 0;
+        for (int i = 0; i < templates.length; i++) {
+            templates[i].set(board.templates[i]);
+            if (board.done[i]) mask |= 1 << i;
+        }
+        doneMask.set(mask);
+        active.set(TftData.getQuest(sp));
+        progress.set(TftData.getProgress(sp));
+        long remain = TftData.getCooldownUntil(sp) - sp.server.overworld().getGameTime();
+        cooldown.set((int) Math.max(0, (remain + 19) / 20));
     }
 
+    // ----- Dữ liệu cho màn hình -----
     public int coins() {
         return ((coinsHigh.get() & 0xFFFF) << 16) | (coinsLow.get() & 0xFFFF);
     }
 
-    public int questId() {
-        return quest.get();
+    public int level() {
+        return Math.max(1, level.get());
+    }
+
+    public int template(int slot) {
+        return templates[slot].get();
+    }
+
+    public boolean isDone(int slot) {
+        return (doneMask.get() & (1 << slot)) != 0;
+    }
+
+    public int activeSlot() {
+        return active.get();
     }
 
     public int progress() {
         return progress.get();
+    }
+
+    public int cooldownSeconds() {
+        return cooldown.get();
     }
 
     @Override
@@ -72,13 +114,47 @@ public class ShopMenu extends AbstractContainerMenu {
             buyRandomComponent(sp);
         } else if (id == BTN_ESSENCE) {
             buyEssence(sp);
+        } else if (id == BTN_UPGRADE) {
+            upgradeNpc(sp);
+        } else if (id == BTN_RESET) {
+            resetBoard(sp);
         } else if (id == BTN_CANCEL) {
             Quests.cancel(sp);
-        } else if (id >= BTN_QUEST_BASE && id < BTN_QUEST_BASE + Quests.ALL.size()) {
+        } else if (id >= BTN_QUEST_BASE && id < BTN_QUEST_BASE + QuestBoardData.SLOTS) {
             Quests.start(sp, id - BTN_QUEST_BASE);
         }
         refresh();
         return true;
+    }
+
+    private void upgradeNpc(ServerPlayer sp) {
+        QuestBoardData board = QuestBoardData.get(sp.server);
+        int cost = Quests.upgradeCost(board.level);
+        if (cost < 0) {
+            sp.sendSystemMessage(Component.literal("NPC đã đạt cấp tối đa."));
+            return;
+        }
+        if (!TftData.spend(sp, cost)) {
+            sp.sendSystemMessage(Component.literal("Không đủ coin! Cần " + cost + " coin."));
+            return;
+        }
+        board.level++;
+        board.regenerate();
+        sp.server.getPlayerList().broadcastSystemMessage(Component.literal(
+                sp.getName().getString() + " đã nâng cấp NPC lên cấp " + board.level
+                        + "! Bảng quest được làm mới."), false);
+    }
+
+    private void resetBoard(ServerPlayer sp) {
+        QuestBoardData board = QuestBoardData.get(sp.server);
+        int cost = Quests.resetCost(board.level);
+        if (!TftData.spend(sp, cost)) {
+            sp.sendSystemMessage(Component.literal("Không đủ coin! Cần " + cost + " coin."));
+            return;
+        }
+        board.regenerate();
+        sp.server.getPlayerList().broadcastSystemMessage(Component.literal(
+                sp.getName().getString() + " đã làm mới bảng quest."), false);
     }
 
     private void buyRandomComponent(ServerPlayer sp) {
