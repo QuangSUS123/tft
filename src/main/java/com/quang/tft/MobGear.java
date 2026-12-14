@@ -3,6 +3,7 @@ package com.quang.tft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
@@ -12,6 +13,7 @@ import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
@@ -27,6 +29,8 @@ import java.util.List;
 @Mod.EventBusSubscriber(modid = TftMod.MODID)
 public class MobGear {
     private static final String KEY = "TftGear";
+    /** Danh sách id trang bị của quái, cách nhau bằng dấu phẩy (đọc bởi GearEffects) */
+    public static final String IDS_KEY = "TftGearIds";
     private static final int MAX_NAMES_SHOWN = 3;
 
     @SubscribeEvent
@@ -53,6 +57,13 @@ public class MobGear {
         for (int i = 0; i < picked.size(); i++) {
             if (picked.get(i) instanceof TftItem item) item.applyTo(mob, i);
         }
+        List<String> ids = new ArrayList<>();
+        for (Item item : picked) {
+            ResourceLocation key = ForgeRegistries.ITEMS.getKey(item);
+            if (key != null) ids.add(key.getPath());
+        }
+        data.putString(IDS_KEY, String.join(",", ids));
+
         mob.setHealth(mob.getMaxHealth());
 
         // Chỉ hiện tên trang bị trên đầu quái

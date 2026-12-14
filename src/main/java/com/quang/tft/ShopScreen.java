@@ -72,10 +72,12 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
                     .tooltip(Tooltip.create(Component.literal("Nhận ngẫu nhiên 1 trong 8 mảnh gốc")))
                     .build());
         } else if (tab == 2) {
-            Button b = Button.builder(Component.literal("Đồ Ornn ngẫu nhiên  (sắp có)"), btn -> { })
-                    .bounds(x, topPos + 36, 224, 20).build();
-            b.active = false;
-            addRenderableWidget(b);
+            addRenderableWidget(Button.builder(
+                    Component.literal("Đồ Ornn ngẫu nhiên  -" + ShopMenu.PRICE_ORNN + " coin"),
+                    btn -> click(ShopMenu.BTN_ORNN))
+                    .bounds(x, topPos + 36, 224, 20)
+                    .tooltip(Tooltip.create(Component.literal("Nhận ngẫu nhiên 1 trong 12 đồ Ornn")))
+                    .build());
         } else {
             addRenderableWidget(Button.builder(
                     Component.literal("Radiant Essence  -" + ShopMenu.PRICE_ESSENCE + " coin"),

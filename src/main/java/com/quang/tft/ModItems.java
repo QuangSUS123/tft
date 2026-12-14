@@ -32,6 +32,8 @@ public class ModItems {
     public static final Map<String, RegistryObject<Item>> COMBINATIONS = new HashMap<>();
     /** 35 đồ hoàn chỉnh (bản thường), dùng để chia cho quái */
     public static final List<RegistryObject<Item>> COMPLETED = new ArrayList<>();
+    /** 12 đồ Ornn, dùng cho gacha ở shop */
+    public static final List<RegistryObject<Item>> ORNN = new ArrayList<>();
     /** id đồ hoàn chỉnh -> bản ánh sáng */
     public static final Map<String, RegistryObject<Item>> RADIANT = new HashMap<>();
 
@@ -98,6 +100,31 @@ public class ModItems {
         completed("blue_buff", "tear_of_the_goddess", "tear_of_the_goddess");
     }
 
+    // ----- 12 đồ Ornn (mua ngẫu nhiên ở shop) -----
+    static {
+        ornn("deaths_defiance", t -> t.stat(() -> Attributes.MAX_HEALTH, 4.0));
+        ornn("diamond_hands", t -> t.stat(() -> Attributes.ARMOR, 2.0));
+        ornn("eternal_winter", t -> t.stat(ModAttributes.MAGIC_RESISTANCE, 0.10));
+        ornn("prowlers_claw", t -> t.stat(ModAttributes.CRIT_CHANCE, 0.12));
+        ornn("lightshield_crest", t -> t.stat(() -> Attributes.ARMOR, 2.0).stat(ModAttributes.MAGIC_RESISTANCE, 0.10));
+        ornn("mittens", t -> t.stat(() -> Attributes.MAX_HEALTH, 4.0));
+        ornn("wits_end", t -> t.stat(() -> Attributes.ATTACK_SPEED, 0.2));
+        ornn("deathfire_grasp", t -> t.stat(ModAttributes.ABILITY_POWER, 0.15));
+        ornn("aegis_of_dawn", t -> t.stat(() -> Attributes.ARMOR, 3.0));
+        ornn("rapid_firecannon", t -> t.stat(() -> Attributes.ATTACK_SPEED, 0.3));
+        ornn("statikk_shiv", t -> t.stat(ModAttributes.COOLDOWN_REDUCTION, 0.10));
+        ornn("zekes_bleak_herald", t -> t.stat(() -> Attributes.MAX_HEALTH, 4.0));
+    }
+
+    private static void ornn(String id, java.util.function.Consumer<TftItem> stats) {
+        ORNN.add(ITEMS.register(id, () -> {
+            TftItem item = new TftItem(false);
+            item.desc("item.tft." + id + ".desc");
+            stats.accept(item);
+            return item;
+        }));
+    }
+
     private static RegistryObject<Item> component(String id) {
         RegistryObject<Item> obj = ITEMS.register(id, () -> new Item(new Item.Properties().stacksTo(16)));
         COMPONENTS.add(obj);
@@ -105,16 +132,17 @@ public class ModItems {
     }
 
     private static void completed(String id, String a, String b) {
-        RegistryObject<Item> normal = ITEMS.register(id, () -> build(a, b, 1.0, false));
+        RegistryObject<Item> normal = ITEMS.register(id, () -> build(id, a, b, 1.0, false));
         RegistryObject<Item> radiant = ITEMS.register(id + "_radiant",
-                () -> build(a, b, RADIANT_MULTIPLIER, true));
+                () -> build(id, a, b, RADIANT_MULTIPLIER, true));
         COMBINATIONS.put(key(a, b), normal);
         COMPLETED.add(normal);
         RADIANT.put(id, radiant);
     }
 
-    private static TftItem build(String a, String b, double multiplier, boolean radiant) {
+    private static TftItem build(String id, String a, String b, double multiplier, boolean radiant) {
         TftItem item = new TftItem(radiant);
+        item.desc("item.tft." + id + ".desc");
         for (String part : new String[] {a, b}) {
             Comp c = COMP.get(part);
             item.stat(c.attribute(), c.amount() * multiplier);

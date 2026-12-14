@@ -4,3 +4,5 @@ run/
 .idea/
 *.iml
 out/
+*.zip
+src/main/resources/assets/tft/textures/

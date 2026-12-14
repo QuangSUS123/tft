@@ -2,15 +2,20 @@ package com.quang.tft;
 
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
+import javax.annotation.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +27,7 @@ public class TftItem extends Item implements ICurioItem {
 
     private final List<Stat> stats = new ArrayList<>();
     private final boolean radiant;
+    private String descKey;
 
     public TftItem(boolean radiant) {
         super(new Item.Properties().stacksTo(1));
@@ -33,10 +39,27 @@ public class TftItem extends Item implements ICurioItem {
         return this;
     }
 
+    /** Khóa ngôn ngữ của mô tả hiệu ứng riêng (hiện trong tooltip). */
+    public TftItem desc(String key) {
+        this.descKey = key;
+        return this;
+    }
+
     /** Đồ ánh sáng có hiệu ứng lấp lánh */
     @Override
     public boolean isFoil(ItemStack stack) {
         return radiant || super.isFoil(stack);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        if (descKey != null) {
+            tooltip.add(Component.translatable(descKey).withStyle(ChatFormatting.GRAY));
+        }
+        if (radiant) {
+            tooltip.add(Component.translatable("tft.tooltip.radiant").withStyle(ChatFormatting.GOLD));
+        }
     }
 
     @Override

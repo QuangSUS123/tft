@@ -14,9 +14,11 @@ public class ShopMenu extends AbstractContainerMenu {
     // Giá (sửa tại đây)
     public static final int PRICE_CHEST = 40;
     public static final int PRICE_ESSENCE = 300;
+    public static final int PRICE_ORNN = 200;
 
     // Mã nút bấm gửi từ màn hình lên server
     public static final int BTN_CHEST = 1;
+    public static final int BTN_ORNN = 2;
     public static final int BTN_ESSENCE = 3;
     public static final int BTN_QUEST_BASE = 10; // 10 đến 14 là 5 ô quest
     public static final int BTN_UPGRADE = 50;
@@ -112,6 +114,8 @@ public class ShopMenu extends AbstractContainerMenu {
         if (!(player instanceof ServerPlayer sp)) return false;
         if (id == BTN_CHEST) {
             buyRandomComponent(sp);
+        } else if (id == BTN_ORNN) {
+            buyOrnn(sp);
         } else if (id == BTN_ESSENCE) {
             buyEssence(sp);
         } else if (id == BTN_UPGRADE) {
@@ -172,6 +176,15 @@ public class ShopMenu extends AbstractContainerMenu {
             return;
         }
         give(sp, new ItemStack(ModItems.RADIANT_ESSENCE.get()));
+    }
+
+    private void buyOrnn(ServerPlayer sp) {
+        if (!TftData.spend(sp, PRICE_ORNN)) {
+            sp.sendSystemMessage(Component.literal("Không đủ coin!"));
+            return;
+        }
+        RegistryObject<Item> pick = ModItems.ORNN.get(sp.getRandom().nextInt(ModItems.ORNN.size()));
+        give(sp, new ItemStack(pick.get()));
     }
 
     private void give(ServerPlayer sp, ItemStack stack) {
