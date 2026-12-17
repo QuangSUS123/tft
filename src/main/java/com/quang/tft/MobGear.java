@@ -36,8 +36,13 @@ public class MobGear {
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
-        if (!(event.getEntity() instanceof Mob mob) || !(mob instanceof Enemy)) return;
-        if (mob.getType().is(Tags.EntityTypes.BOSSES) || mob.hasCustomName()) return;
+        if (!(event.getEntity() instanceof Mob mob)) return;
+
+        // Boss (tag forge:bosses) và các thực thể liệt kê trong tft:gear_wearers luôn được mang trang bị,
+        // kể cả khi chúng không phải quái thù địch hoặc đã có tên riêng.
+        boolean forced = mob.getType().is(Tags.EntityTypes.BOSSES) || mob.getType().is(ModTags.GEAR_WEARERS);
+        if (!forced && !(mob instanceof Enemy)) return;
+        if (!forced && mob.hasCustomName()) return;
 
         CompoundTag data = mob.getPersistentData();
         if (data.contains(KEY)) return; // đã xử lý rồi (kể cả khi nạp lại chunk)
@@ -68,6 +73,9 @@ public class MobGear {
 
         // Chỉ hiện tên trang bị trên đầu quái
         MutableComponent name = Component.empty();
+        if (forced) {
+            name.append(mob.hasCustomName() ? mob.getCustomName() : mob.getType().getDescription()).append(": ");
+        }
         int shown = Math.min(MAX_NAMES_SHOWN, picked.size());
         for (int i = 0; i < shown; i++) {
             if (i > 0) name.append(", ");
