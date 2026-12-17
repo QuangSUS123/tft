@@ -21,7 +21,7 @@ public class Quests {
     /** Coin thưởng gốc theo cấp NPC (cấp 1 đến 10). Sửa tại đây. */
     public static final int[] REWARD_BASE = {6, 10, 16, 25, 40, 65, 100, 150, 230, 350};
     /** Giá nâng từ cấp 1 lên 2, 2 lên 3, ... 9 lên 10. */
-    public static final int[] UPGRADE_COST = {60, 150, 300, 600, 1000, 1700, 2800, 4500, 7000};
+    public static final int[] UPGRADE_COST = {50, 110, 220, 420, 700, 1200, 2000, 3200, 5000};
     /** Chờ sau khi hủy quest: 5 phút. */
     public static final int CANCEL_COOLDOWN_TICKS = 5 * 60 * 20;
 
@@ -200,12 +200,59 @@ public class Quests {
         if (t != null && t.mine() != null && t.mine().test(state)) addProgress(p, t);
     }
 
+    /** Đủ yêu cầu thì chỉ báo "chờ nhận thưởng"; phải về NPC bấm nhận mới tính là hoàn thành. */
     private static void addProgress(ServerPlayer p, Template t) {
-        int progress = TftData.getProgress(p) + 1;
-        if (progress >= TftData.getQuestGoal(p)) {
-            complete(p, t);
+        int goal = TftData.getQuestGoal(p);
+        int progress = TftData.getProgress(p);
+        if (progress >= goal) return; // đã đủ, chỉ còn chờ nhận thưởng
+        progress++;
+        TftData.setProgress(p, progress);
+        if (progress >= goal) {
+            p.removeEffect(t.debuff().get());
+            p.sendSystemMessage(Component.literal("Bạn đã đủ yêu cầu quest " + t.name()
+                    + "! Hãy quay về NPC để nhận thưởng."));
+        }
+    }
+
+    public static boolean isReady(ServerPlayer p) {
+        return TftData.getQuest(p) >= 0 && TftData.getProgress(p) >= TftData.getQuestGoal(p);
+    }
+
+    /** Nhận thưởng khi đứng ở NPC (gọi từ nút trong shop). */
+    public static void claim(ServerPlayer p) {
+        validate(p);
+        Template t = active(p);
+        if (t == null) return;
+        if (!isReady(p)) {
+            p.sendSystemMessage(Component.literal("Quest chưa đủ yêu cầu."));
+            return;
+        }
+        complete(p, t);
+    }
+
+    /** Lệnh /tftquest: xem tiến độ quest của mình. */
+    public static void showProgress(ServerPlayer p) {
+        validate(p);
+        Template t = active(p);
+        if (t == null) {
+            p.sendSystemMessage(Component.literal("Bạn chưa nhận quest nào. Hãy đến NPC để nhận quest."));
+            long remain = TftData.getCooldownUntil(p) - p.server.overworld().getGameTime();
+            if (remain > 0) {
+                p.sendSystemMessage(Component.literal("Bạn phải chờ " + ((remain + 19) / 20)
+                        + " giây nữa mới nhận được quest mới (do đã hủy quest)."));
+            }
+            return;
+        }
+        int level = QuestBoardData.get(p.server).level;
+        int goal = TftData.getQuestGoal(p);
+        int progress = Math.min(goal, TftData.getProgress(p));
+        p.sendSystemMessage(Component.literal("Quest: " + t.name() + " - " + t.description(level)));
+        p.sendSystemMessage(Component.literal("Tiến độ: " + progress + "/" + goal
+                + " | Thưởng: " + TftData.getQuestReward(p) + " coin"));
+        if (progress >= goal) {
+            p.sendSystemMessage(Component.literal("Đã đủ yêu cầu! Hãy quay về NPC để nhận thưởng."));
         } else {
-            TftData.setProgress(p, progress);
+            p.sendSystemMessage(Component.literal("Debuff đang chịu: " + t.debuffName()));
         }
     }
 
@@ -231,7 +278,7 @@ public class Quests {
     public static void tick(ServerPlayer p) {
         validate(p);
         Template t = active(p);
-        if (t != null) {
+        if (t != null && TftData.getProgress(p) < TftData.getQuestGoal(p)) {
             p.addEffect(new MobEffectInstance(t.debuff().get(), 100, 0, true, false));
         }
     }

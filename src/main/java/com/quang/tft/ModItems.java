@@ -119,6 +119,7 @@ public class ModItems {
     private static void ornn(String id, java.util.function.Consumer<TftItem> stats) {
         ORNN.add(ITEMS.register(id, () -> {
             TftItem item = new TftItem(false);
+            item.ornn();
             item.desc("item.tft." + id + ".desc");
             stats.accept(item);
             return item;

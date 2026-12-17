@@ -79,12 +79,20 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
                     .tooltip(Tooltip.create(Component.literal("Nhận ngẫu nhiên 1 trong 12 đồ Ornn")))
                     .build());
         } else {
-            addRenderableWidget(Button.builder(
-                    Component.literal("Radiant Essence  -" + ShopMenu.PRICE_ESSENCE + " coin"),
+            boolean unlocked = menu.level() >= Quests.MAX_LEVEL;
+            Button b = Button.builder(
+                    Component.literal(unlocked
+                            ? "Radiant Essence  -" + ShopMenu.PRICE_ESSENCE + " coin"
+                            : "Radiant Essence (cần NPC cấp " + Quests.MAX_LEVEL + ")"),
                     btn -> click(ShopMenu.BTN_ESSENCE))
                     .bounds(x, topPos + 36, 224, 20)
-                    .tooltip(Tooltip.create(Component.literal("Vật liệu nâng đồ hoàn chỉnh lên đồ ánh sáng")))
-                    .build());
+                    .tooltip(Tooltip.create(Component.literal(unlocked
+                            ? "Vật liệu nâng đồ hoàn chỉnh lên đồ ánh sáng"
+                            : "NPC đang cấp " + menu.level() + "/" + Quests.MAX_LEVEL
+                                + ". Nâng cấp NPC ở tab Quest để mở khóa")))
+                    .build();
+            b.active = unlocked;
+            addRenderableWidget(b);
         }
     }
 
@@ -98,22 +106,29 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
             Quests.Template t = Quests.template(menu.template(i));
             String label;
             Tooltip tip = null;
+            boolean ready = false;
             if (t == null) {
                 label = "?";
             } else {
-                label = t.name() + " (" + Quests.goal(level, t) + ")  +" + Quests.reward(level, t) + " coin";
+                int goal = Quests.goal(level, t);
+                label = t.name() + " (" + goal + ")  +" + Quests.reward(level, t) + " coin";
                 tip = Tooltip.create(Component.literal(t.description(level) + " | Debuff: " + t.debuffName()));
                 if (menu.isDone(i)) {
                     label = "[Xong] " + t.name();
                 } else if (menu.activeSlot() == i) {
-                    label = "[Đang làm] " + label;
+                    ready = menu.progress() >= goal;
+                    label = ready
+                            ? "[Nhận thưởng] " + t.name() + "  +" + Quests.reward(level, t) + " coin"
+                            : "[Đang làm] " + t.name() + " (" + menu.progress() + "/" + goal + ")";
                 }
             }
-            Button b = Button.builder(Component.literal(label), btn -> click(ShopMenu.BTN_QUEST_BASE + slot))
+            final boolean claim = ready;
+            Button b = Button.builder(Component.literal(label),
+                    btn -> click(claim ? ShopMenu.BTN_CLAIM : ShopMenu.BTN_QUEST_BASE + slot))
                     .bounds(x, topPos + 42 + i * 22, 224, 20)
                     .tooltip(tip)
                     .build();
-            b.active = t != null && !menu.isDone(i) && !busy && !waiting;
+            b.active = claim || (t != null && !menu.isDone(i) && !busy && !waiting);
             addRenderableWidget(b);
         }
 
@@ -170,8 +185,11 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
         } else if (slot >= 0 && slot < QuestBoardData.SLOTS) {
             Quests.Template t = Quests.template(menu.template(slot));
             if (t != null) {
-                g.drawString(font, "Đang làm: " + t.name() + " (" + menu.progress() + "/"
-                        + Quests.goal(menu.level(), t) + ")", 10, imageHeight - 30, 0x55FF55, false);
+                int goal = Quests.goal(menu.level(), t);
+                String text = menu.progress() >= goal
+                        ? "Đã đủ yêu cầu: " + t.name() + " - bấm Nhận thưởng"
+                        : "Đang làm: " + t.name() + " (" + menu.progress() + "/" + goal + ")";
+                g.drawString(font, text, 10, imageHeight - 30, 0x55FF55, false);
             }
         }
         g.drawString(font, "Coin: " + menu.coins(), 10, imageHeight - 16, 0xFFD700, false);

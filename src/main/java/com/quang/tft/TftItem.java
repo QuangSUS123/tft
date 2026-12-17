@@ -12,8 +12,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
+import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
+import top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler;
 
 import javax.annotation.Nullable;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +31,7 @@ public class TftItem extends Item implements ICurioItem {
     private final List<Stat> stats = new ArrayList<>();
     private final boolean radiant;
     private String descKey;
+    private boolean ornn;
 
     public TftItem(boolean radiant) {
         super(new Item.Properties().stacksTo(1));
@@ -37,6 +41,28 @@ public class TftItem extends Item implements ICurioItem {
     public TftItem stat(Supplier<Attribute> attribute, double amount) {
         stats.add(new Stat(attribute, amount));
         return this;
+    }
+
+    /** Đánh dấu là đồ Ornn: mỗi người chỉ đeo được 1 món. */
+    public TftItem ornn() {
+        this.ornn = true;
+        return this;
+    }
+
+    @Override
+    public boolean canEquip(SlotContext slotContext, ItemStack stack) {
+        if (!ornn) return true;
+        boolean[] hasOther = {false};
+        CuriosApi.getCuriosInventory(slotContext.entity()).ifPresent(handler -> {
+            ICurioStacksHandler stacks = handler.getCurios().get("tft_item");
+            if (stacks == null) return;
+            IDynamicStackHandler slots = stacks.getStacks();
+            for (int i = 0; i < slots.getSlots(); i++) {
+                if (slotContext.identifier().equals("tft_item") && i == slotContext.index()) continue;
+                if (slots.getStackInSlot(i).getItem() instanceof TftItem other && other.ornn) hasOther[0] = true;
+            }
+        });
+        return !hasOther[0];
     }
 
     /** Khóa ngôn ngữ của mô tả hiệu ứng riêng (hiện trong tooltip). */
@@ -59,6 +85,9 @@ public class TftItem extends Item implements ICurioItem {
         }
         if (radiant) {
             tooltip.add(Component.translatable("tft.tooltip.radiant").withStyle(ChatFormatting.GOLD));
+        }
+        if (ornn) {
+            tooltip.add(Component.translatable("tft.tooltip.ornn").withStyle(ChatFormatting.DARK_PURPLE));
         }
     }
 

@@ -13,8 +13,8 @@ import net.minecraftforge.registries.RegistryObject;
 public class ShopMenu extends AbstractContainerMenu {
     // Giá (sửa tại đây)
     public static final int PRICE_CHEST = 40;
-    public static final int PRICE_ESSENCE = 300;
-    public static final int PRICE_ORNN = 200;
+    public static final int PRICE_ESSENCE = 500;
+    public static final int PRICE_ORNN = 300;
 
     // Mã nút bấm gửi từ màn hình lên server
     public static final int BTN_CHEST = 1;
@@ -23,6 +23,7 @@ public class ShopMenu extends AbstractContainerMenu {
     public static final int BTN_QUEST_BASE = 10; // 10 đến 14 là 5 ô quest
     public static final int BTN_UPGRADE = 50;
     public static final int BTN_RESET = 51;
+    public static final int BTN_CLAIM = 98;
     public static final int BTN_CANCEL = 99;
 
     private final Player player;
@@ -122,6 +123,8 @@ public class ShopMenu extends AbstractContainerMenu {
             upgradeNpc(sp);
         } else if (id == BTN_RESET) {
             resetBoard(sp);
+        } else if (id == BTN_CLAIM) {
+            Quests.claim(sp);
         } else if (id == BTN_CANCEL) {
             Quests.cancel(sp);
         } else if (id >= BTN_QUEST_BASE && id < BTN_QUEST_BASE + QuestBoardData.SLOTS) {
@@ -171,6 +174,11 @@ public class ShopMenu extends AbstractContainerMenu {
     }
 
     private void buyEssence(ServerPlayer sp) {
+        if (QuestBoardData.get(sp.server).level < Quests.MAX_LEVEL) {
+            sp.sendSystemMessage(Component.literal("Cần nâng NPC lên cấp " + Quests.MAX_LEVEL
+                    + " mới mua được Radiant Essence."));
+            return;
+        }
         if (!TftData.spend(sp, PRICE_ESSENCE)) {
             sp.sendSystemMessage(Component.literal("Không đủ coin!"));
             return;
