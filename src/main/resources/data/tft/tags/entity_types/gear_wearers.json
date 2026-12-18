@@ -1,4 +1,133 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    {
+      "id": "mythsandlegends:imp",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:possessed_armor",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:possessed_armor_archer",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:possessed_armor_lancer",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:possessed_armor_inquisitor",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:imp_clone",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:gargoyle",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:black_charro",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:umbral_orb",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:shadow_horse",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:condemned",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:lampad",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:warborn_aegis",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:molten_thorn",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:abaddon",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:scorched_sentinel",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:alp",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:karakondjul",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:candle_keeper",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:amarok",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:frost_spike",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:molten_ball",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:cogwork_construct",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:cogling",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:gearbound_headsman",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:jiangshi",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:eidolon",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:shade_jelly",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:umbral_hand",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:chronicler",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:omecuaime",
+      "required": false
+    },
+    {
+      "id": "mythsandlegends:draugr",
+      "required": false
+    }
+  ]
 }
